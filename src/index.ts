@@ -378,7 +378,7 @@ app.delete('/chat/admin/conversations/:id', requireAuth, requireAdmin, async (c:
 // DO NOT add duplicate /blog/* routes here
 
 // Data access helpers moved to lib so api-only logic stays in API worker
-import { getDataAccessCredentials, getDataFetchHeaders, ensureDataAccessOrReject } from './lib/data-proxy';
+import { getDataFetchHeaders, ensureDataAccessOrReject } from './lib/data-proxy';
 // Data service proxy
 app.get('/data/analytics', requireAuth, requireAdmin, async (c: any) => {
   // Require DATA service token for any data proxy endpoints
