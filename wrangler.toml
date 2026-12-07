@@ -40,6 +40,10 @@ binding = "AI"
 binding = "DATA"
 service = "xaostech-data"
 
+[[env.production.services]]
+binding = "SHIELD"
+service = "edge-shield"
+
 [[env.testing.d1_databases]]
 binding = "DB"
 database_name = "api-db"

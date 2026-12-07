@@ -14,13 +14,39 @@ import { messagesRouter } from './routes/messages';
 
 import { getSecurityHeaders, applySecurityHeaders } from '../shared/types/security';
 
-const app = new Hono();
+interface Env {
+  SHIELD?: Fetcher;
+}
+
+const app = new Hono<{ Bindings: Env }>();
 
 // Global security headers middleware
 app.use('*', async (c: any, next: any) => {
   await next();
   const res = c.res as Response;
   return applySecurityHeaders(res);
+});
+
+// Run edge-shield before application middleware and routes
+app.use('*', async (c, next) => {
+  const shield = c.env.SHIELD;
+  if (shield) {
+    const shieldReq = new Request(c.req.url, {
+      method: c.req.method,
+      headers: c.req.raw.headers,
+    });
+
+    try {
+      const shieldRes = await shield.fetch(shieldReq);
+      if (shieldRes.status === 403) {
+        return c.text('Forbidden', 403);
+      }
+    } catch (error) {
+      console.error('[SHIELD] Threat evaluation failed:', error);
+    }
+  }
+
+  await next();
 });
 
 /**
