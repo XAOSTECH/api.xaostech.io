@@ -12,7 +12,7 @@ export function getDataFetchHeaders(c: any, extra: Record<string, string> = {}) 
     ...extra,
   };
 
-  const incomingTrace = (c.req && (c.req.header?.('X-Trace-Id') || c.req.header('X-Trace-Id'))) || undefined;
+  const incomingTrace = c.req?.header?.('X-Trace-Id') || undefined;
   if (incomingTrace) headers['X-Trace-Id'] = incomingTrace;
 
   const { id, secret } = getDataAccessCredentials(c);
@@ -57,7 +57,7 @@ export async function fetchData(c: any, path: string, opts: RequestInit = {}, ex
   }
 
   const requestInit: RequestInit = { ...opts, headers };
-  const traceId = (c.req && (c.req.header?.('X-Trace-Id') || c.req.header('X-Trace-Id'))) || null;
+  const traceId = c.req?.header?.('X-Trace-Id') || null;
 
   // Prefer Service Binding (DATA) - direct worker-to-worker, no public internet
   const dataBinding = c.env?.DATA;

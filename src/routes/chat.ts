@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { requireAuth, requireAdmin, requireScope, getAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin, getAuth } from '../middleware/auth';
 
 /**
  * Chat Routes

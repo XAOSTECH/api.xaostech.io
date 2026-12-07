@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { AuthContext } from '../middleware/auth';
 
 export const accountRouter = new Hono();
 
@@ -8,14 +7,6 @@ function toBase64(b: ArrayBuffer) {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
   return btoa(s);
-}
-
-function fromBase64(s: string) {
-  const binary = atob(s);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
 }
 
 async function hashPassword(password: string, salt?: string) {
@@ -31,7 +22,7 @@ async function hashPassword(password: string, salt?: string) {
 }
 
 function verifyHash(password: string, stored: string) {
-  const [salt, hash] = stored.split(':');
+  const [salt] = stored.split(':');
   return hashPassword(password, salt).then(h => h === stored);
 }
 
