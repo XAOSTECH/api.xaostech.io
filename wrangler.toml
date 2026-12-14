@@ -8,9 +8,7 @@ name = "xaostech-api"
 main = "src/index.ts"
 routes = [{ pattern = "api.xaostech.io/*", zone_name = "xaostech.io" }]
 
-# GitHub OAuth Secrets (set via wrangler secret put --env production)
-# wrangler secret put GITHUB_OAUTH_CLIENT_ID --env production
-# wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --env production
+# GitHub OAuth Secrets (set via wrangler secret put --env production) wrangler secret put GITHUB_OAUTH_CLIENT_ID --env production wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --env production
 
 [env.production.vars]
 ENABLE_RATE_LIMIT = "true"
