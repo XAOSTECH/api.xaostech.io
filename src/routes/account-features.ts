@@ -139,6 +139,34 @@ accountFeaturesRouter.get('/profile/settings', async (c: any) => {
   return proxyData(c, `/account/profile/settings?user_id=${encodeURIComponent(u.userId)}`);
 });
 
+accountFeaturesRouter.get('/profile/privacy', async (c: any) => {
+  const u = await resolveUser(c);
+  if (isResponse(u)) return u;
+  return proxyData(c, `/account/profile/privacy?user_id=${encodeURIComponent(u.userId)}`);
+});
+
+accountFeaturesRouter.get('/privacy', async (c: any) => {
+  const u = await resolveUser(c);
+  if (isResponse(u)) return u;
+  return proxyData(c, `/account/profile/privacy?user_id=${encodeURIComponent(u.userId)}`);
+});
+
+async function updateProfilePrivacy(c: any) {
+  const u = await resolveUser(c);
+  if (isResponse(u)) return u;
+  const body = await c.req.json().catch(() => ({}));
+  return proxyData(c, `/account/profile/privacy?user_id=${encodeURIComponent(u.userId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+accountFeaturesRouter.put('/profile/privacy', updateProfilePrivacy);
+accountFeaturesRouter.patch('/profile/privacy', updateProfilePrivacy);
+accountFeaturesRouter.put('/privacy', updateProfilePrivacy);
+accountFeaturesRouter.patch('/privacy', updateProfilePrivacy);
+
 accountFeaturesRouter.patch('/profile', async (c: any) => {
   const u = await resolveUser(c);
   if (isResponse(u)) return u;

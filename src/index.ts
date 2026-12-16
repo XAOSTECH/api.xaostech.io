@@ -179,6 +179,7 @@ app.route('/chat', chatRouter);
 app.route('/auth', authRouter as any);
 app.route('/account', accountRouter as any);
 app.route('/account', accountFeaturesRouter as any);
+app.route('/profile', accountFeaturesRouter as any);
 app.route('/blog', blogRouter as any);
 app.route('/data', dataRouter as any);
 app.route('/music', musicRouter as any);
