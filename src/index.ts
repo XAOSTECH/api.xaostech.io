@@ -205,6 +205,44 @@ app.get('/admin/users', requireAuth, requireAdmin, async (c: any) => {
   }
 });
 
+app.get('/admin/migrations/status', requireAuth, requireAdmin, async (c: any) => {
+  const dataService = c.env.DATA;
+  if (!dataService) return c.json({ error: 'DATA service not configured' }, 501);
+  const auth = getAuth(c);
+
+  try {
+    return await dataService.fetch('https://data.xaostech.io/admin/migrations/status', {
+      headers: {
+        'X-User-Id': auth.userId || '',
+      },
+    });
+  } catch (err) {
+    console.error('Migration status proxy failed:', err);
+    return c.json({ error: 'Failed to inspect migrations' }, 502);
+  }
+});
+
+app.post('/admin/migrations/run', requireAuth, requireAdmin, async (c: any) => {
+  const dataService = c.env.DATA;
+  if (!dataService) return c.json({ error: 'DATA service not configured' }, 501);
+  const auth = getAuth(c);
+  const body = await c.req.text();
+
+  try {
+    return await dataService.fetch('https://data.xaostech.io/admin/migrations/run', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Id': auth.userId || '',
+      },
+      body,
+    });
+  } catch (err) {
+    console.error('Migration run proxy failed:', err);
+    return c.json({ error: 'Failed to run migrations' }, 502);
+  }
+});
+
 app.post('/admin/users/:id/promote', requireAuth, requireAdmin, async (c: any) => {
   const userId = c.req.param('id');
   try {
