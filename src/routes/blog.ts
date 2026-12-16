@@ -19,6 +19,19 @@ blogRouter.get('/posts', async (c: any) => {
   }
 });
 
+// Public author profile — posts by username
+blogRouter.get('/authors/:username', async (c: any) => {
+  const username = c.req.param('username');
+  const dataService = c.env.DATA;
+  if (!dataService) return c.json({ error: 'DATA service not configured' }, 501);
+
+  try {
+    return await dataService.fetch(`https://data.xaostech.io/blog/authors/${encodeURIComponent(username)}`);
+  } catch (err) {
+    return c.json({ error: 'Failed to fetch author' }, 500);
+  }
+});
+
 // Read post by slug or id - proxy to DATA worker
 blogRouter.get('/posts/:id', async (c: any) => {
   const id = c.req.param('id');
@@ -65,7 +78,7 @@ blogRouter.post('/posts', requireAuth, async (c: any) => {
 });
 
 // Update post (requires auth) - proxy to DATA worker
-blogRouter.put('/posts/:id', requireAuth, async (c: any) => {
+async function updatePost(c: any) {
   const id = c.req.param('id');
   const auth = c.get('auth') as any;
   const dataService = c.env.DATA;
@@ -74,8 +87,14 @@ blogRouter.put('/posts/:id', requireAuth, async (c: any) => {
   const body = await c.req.json().catch(() => ({}));
 
   try {
-    const resp = await dataService.fetch(`https://data.xaostech.io/blog/posts/${id}`, {
-      method: 'PUT',
+    const lookup = await dataService.fetch(`https://data.xaostech.io/blog/posts/${encodeURIComponent(id)}`);
+    if (!lookup.ok) return lookup;
+    const existing = await lookup.json() as { post?: { id: string } };
+    const postId = existing.post?.id;
+    if (!postId) return c.json({ error: 'Post not found' }, 404);
+
+    const resp = await dataService.fetch(`https://data.xaostech.io/blog/posts/${postId}`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         'X-User-Id': auth.userId,
@@ -87,7 +106,10 @@ blogRouter.put('/posts/:id', requireAuth, async (c: any) => {
     console.error('Update post error', err);
     return c.json({ error: 'Failed to update post' }, 500);
   }
-});
+}
+
+blogRouter.put('/posts/:id', requireAuth, updatePost);
+blogRouter.patch('/posts/:id', requireAuth, updatePost);
 
 // Delete post (requires auth) - proxy to DATA worker
 blogRouter.delete('/posts/:id', requireAuth, async (c: any) => {
@@ -97,7 +119,13 @@ blogRouter.delete('/posts/:id', requireAuth, async (c: any) => {
   if (!dataService) return c.json({ error: 'DATA service not configured' }, 501);
 
   try {
-    const resp = await dataService.fetch(`https://data.xaostech.io/blog/posts/${id}`, {
+    const lookup = await dataService.fetch(`https://data.xaostech.io/blog/posts/${encodeURIComponent(id)}`);
+    if (!lookup.ok) return lookup;
+    const existing = await lookup.json() as { post?: { id: string } };
+    const postId = existing.post?.id;
+    if (!postId) return c.json({ error: 'Post not found' }, 404);
+
+    const resp = await dataService.fetch(`https://data.xaostech.io/blog/posts/${postId}`, {
       method: 'DELETE',
       headers: {
         'X-User-Id': auth.userId,
