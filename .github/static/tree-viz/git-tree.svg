@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" 
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1840" height="2860" 
+     viewBox="0 0 1840 2860">
+  <defs>
+    <radialGradient id="leafGradient">
+      <stop offset="0%" style="stop-color:#22c55e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#16a34a;stop-opacity:0.8" />
+    </radialGradient>
+    <radialGradient id="mergeGradient">
+      <stop offset="0%" style="stop-color:#a78bfa;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0.8" />
+    </radialGradient>
+    <radialGradient id="forkGradient">
+      <stop offset="0%" style="stop-color:#fb923c;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ea580c;stop-opacity:0.8" />
+    </radialGradient>
+    <radialGradient id="tagGradient">
+      <stop offset="0%" style="stop-color:#38bdf8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0284c7;stop-opacity:0.8" />
+    </radialGradient>
+    <style>
+      .branch-line { stroke: #64748b; stroke-width: 2; fill: none; opacity: 0.7; }
+      .trunk-line { stroke: #22c55e; stroke-width: 2.5; fill: none; opacity: 0.6; }
+      .commit-leaf { cursor: pointer; }
+      .commit-leaf:hover { filter: brightness(1.5); }
+      .branch-label { font-family: sans-serif; font-size: 12px; font-weight: bold; fill: #0f172a; }
+    </style>
+  </defs>
+  
+  <rect width="1840" height="2860" fill="#f8fafc"/>
+  <defs>
+    <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" stroke-width="0.5" opacity="0.3"/>
+    </pattern>
+  </defs>
+  <rect width="1840" height="2860" fill="url(#grid)"/>
+  
+  <!-- Branch connection lines -->
+  <g id="branches">
+    <line class="trunk-line" x1="600" y1="60" x2="600" y2="260"/>
+    <path class="branch-line" d="M 720 100 C 720 212, 600 268, 600 380"/>
+    <path class="branch-line" d="M 480 180 C 480 260, 600 300, 600 380"/>
+    <line class="trunk-line" x1="600" y1="260" x2="600" y2="380"/>
+    <path class="branch-line" d="M 840 300 C 840 348, 600 372, 600 420"/>
+    <line class="trunk-line" x1="600" y1="380" x2="600" y2="420"/>
+    <line class="trunk-line" x1="600" y1="420" x2="600" y2="460"/>
+    <line class="trunk-line" x1="600" y1="460" x2="600" y2="500"/>
+    <line class="trunk-line" x1="600" y1="500" x2="600" y2="700"/>
+    <path class="branch-line" d="M 360 540 C 360 572, 960 588, 960 620"/>
+    <path class="branch-line" d="M 960 620 C 960 700, 600 740, 600 820"/>
+    <line class="trunk-line" x1="600" y1="700" x2="600" y2="820"/>
+    <path class="branch-line" d="M 240 740 C 240 916, 600 1004, 600 1180"/>
+    <line class="trunk-line" x1="600" y1="820" x2="600" y2="1180"/>
+    <path class="branch-line" d="M 1080 860 C 1080 956, 0 1004, 0 1100"/>
+    <path class="branch-line" d="M 120 940 C 120 972, 1200 988, 1200 1020"/>
+    <path class="branch-line" d="M 1200 1020 C 1200 1132, 600 1188, 600 1300"/>
+    <path class="branch-line" d="M 0 1100 C 0 1180, 600 1220, 600 1300"/>
+    <line class="trunk-line" x1="600" y1="1180" x2="600" y2="1300"/>
+    <path class="branch-line" d="M 1320 1220 C 1320 1268, -120 1292, -120 1340"/>
+    <line class="trunk-line" x1="600" y1="1300" x2="600" y2="1420"/>
+    <path class="branch-line" d="M -120 1340 C -120 1372, 600 1388, 600 1420"/>
+    <line class="trunk-line" x1="600" y1="1420" x2="600" y2="1460"/>
+    <line class="trunk-line" x1="600" y1="1460" x2="600" y2="1500"/>
+    <line class="trunk-line" x1="600" y1="1500" x2="600" y2="1540"/>
+    <line class="trunk-line" x1="600" y1="1540" x2="600" y2="1580"/>
+    <line class="trunk-line" x1="600" y1="1580" x2="600" y2="1620"/>
+    <line class="trunk-line" x1="600" y1="1620" x2="600" y2="1660"/>
+    <line class="trunk-line" x1="600" y1="1660" x2="600" y2="1700"/>
+    <line class="trunk-line" x1="600" y1="1700" x2="600" y2="1740"/>
+    <line class="trunk-line" x1="600" y1="1740" x2="600" y2="1780"/>
+    <line class="trunk-line" x1="600" y1="1780" x2="600" y2="1820"/>
+    <line class="trunk-line" x1="600" y1="1820" x2="600" y2="1860"/>
+    <line class="trunk-line" x1="600" y1="1860" x2="600" y2="1900"/>
+    <line class="trunk-line" x1="600" y1="1900" x2="600" y2="1940"/>
+    <line class="trunk-line" x1="600" y1="1940" x2="600" y2="1980"/>
+    <line class="trunk-line" x1="600" y1="1980" x2="600" y2="2020"/>
+    <line class="trunk-line" x1="600" y1="2020" x2="600" y2="2060"/>
+    <line class="trunk-line" x1="600" y1="2060" x2="600" y2="2100"/>
+    <line class="trunk-line" x1="600" y1="2100" x2="600" y2="2140"/>
+    <line class="trunk-line" x1="600" y1="2140" x2="600" y2="2180"/>
+    <line class="trunk-line" x1="600" y1="2180" x2="600" y2="2220"/>
+    <line class="trunk-line" x1="600" y1="2220" x2="600" y2="2260"/>
+    <line class="trunk-line" x1="600" y1="2260" x2="600" y2="2300"/>
+    <line class="trunk-line" x1="600" y1="2300" x2="600" y2="2340"/>
+    <line class="trunk-line" x1="600" y1="2340" x2="600" y2="2380"/>
+    <line class="trunk-line" x1="600" y1="2380" x2="600" y2="2420"/>
+    <line class="trunk-line" x1="600" y1="2420" x2="600" y2="2460"/>
+    <line class="trunk-line" x1="600" y1="2460" x2="600" y2="2500"/>
+    <line class="trunk-line" x1="600" y1="2500" x2="600" y2="2540"/>
+    <line class="trunk-line" x1="600" y1="2540" x2="600" y2="2580"/>
+    <line class="trunk-line" x1="600" y1="2580" x2="600" y2="2620"/>
+    <line class="trunk-line" x1="600" y1="2620" x2="600" y2="2660"/>
+    <line class="trunk-line" x1="600" y1="2660" x2="600" y2="2700"/>
+    <line class="trunk-line" x1="600" y1="2700" x2="600" y2="2740"/>
+  </g>
+  <!-- Commit nodes -->
+  <g id="commits">
+    <circle class="commit-leaf" cx="600" cy="60" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>a03387a: chore: convert American spellings to British English</title></circle>
+    <circle class="commit-leaf" cx="720" cy="100" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>5c61661: chore: convert American spellings to British English</title></circle>
+    <circle class="commit-leaf" cx="480" cy="180" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>a18e4b6: chore: humanise hard-wrapped comments and prose</title></circle>
+    <circle class="commit-leaf" cx="600" cy="260" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>8c3b447: chore: humanise hard-wrapped comments and prose</title></circle>
+    <circle class="commit-leaf" cx="840" cy="300" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>0a15e3a: chore(workflows): update source-resolved action dependencies</title></circle>
+    <circle class="commit-leaf" cx="600" cy="380" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>a950bfa: chore(workflows): update source-resolved action dependencies</title></circle>
+    <circle class="commit-leaf" cx="600" cy="420" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>53a5ff7: feat(api): expose admin migration tasks</title></circle>
+    <circle class="commit-leaf" cx="600" cy="460" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>64c4d5d: feat(account): add author privacy API routes</title></circle>
+    <circle class="commit-leaf" cx="600" cy="500" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>92faf6c: feat(blog): add author and edit API routes</title></circle>
+    <circle class="commit-leaf" cx="360" cy="540" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>f4448f8: chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose</title></circle>
+    <circle class="commit-leaf" cx="960" cy="620" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>e20655f: chore(dc-init): load workflows,actions,docs</title></circle>
+    <circle class="commit-leaf" cx="600" cy="700" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>381a3e0: chore(dc-init): load workflows,actions,docs</title></circle>
+    <circle class="commit-leaf" cx="240" cy="740" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>03c20f9: chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose</title></circle>
+    <circle class="commit-leaf" cx="600" cy="820" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>c16804a: chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose</title></circle>
+    <circle class="commit-leaf" cx="1080" cy="860" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>9888551: chore(workflows): update source-resolved action dependencies</title></circle>
+    <circle class="commit-leaf" cx="120" cy="940" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>3da5271: chore(workflows): update source-resolved action dependencies</title></circle>
+    <circle class="commit-leaf" cx="1200" cy="1020" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>45342ff: chore(dc-init): load workflows,actions,docs</title></circle>
+    <circle class="commit-leaf" cx="0" cy="1100" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>45f5046: chore(dc-init): load workflows,actions,docs</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1180" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>a33eec5: chore(dc-init): load workflows,actions,docs</title></circle>
+    <circle class="commit-leaf" cx="1320" cy="1220" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>20631fa: fix(security): remove code scanning warnings</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1300" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>59b89ef: fix(security): remove code scanning warnings</title></circle>
+    <circle class="commit-leaf" cx="-120" cy="1340" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>10bc4f0: Initial plan</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1420" r="9" fill="url(#forkGradient)" stroke="#ea580c" stroke-width="1.5"><title>d711eb3: chore(dc-init): load workflows,actions</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1460" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>89a9d98: feat(api): add edge shield middleware</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1500" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>f2bfe73: fix(session): rename binding SESSION -&gt; SESSIONS_KV (match account/blog/music readers)</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1540" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>270c287: feat(messages): scaffold DM router (inbox/thread/send/read) backed by MESSAGES_KV</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1580" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>f888a34: feat(api): /music/* router proxies trove CRUD + comments to data.xaostech.io (501 if data hasn't shipped routes yet — music site degrades gracefully)</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1620" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>b961e25: feat(account-features): session-aware /account/* routes proxying to data</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1660" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>8946f45: fix: rename 001_ migration to 0001_, fix duplicate password_hash column, add missing return</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1700" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>18928d0: chore: consolidate workflows into monorepo</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1740" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>f3f97ee: fix: remove duplicate blog routes that required auth</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1780" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>e9de406: feat: add PUT/DELETE routes for blog posts</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1820" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>6e36ac4: feat: Add room-specific chat routes for chat.js (/rooms/:id, /rooms/:id/post)</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1860" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>1f3457d: fix: Don't follow redirects in API proxy - pass through for OAuth</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1900" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>9f7b5d6: feat: Add login hint parameter to GitHub OAuth</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1940" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>0042017: fix: Chat routes proxy through DATA service instead of direct DB</title></circle>
+    <circle class="commit-leaf" cx="600" cy="1980" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>845a7ee: refactor: Remove direct DB access, proxy through DATA service</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2020" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>dd909c6: fix: Use canonical account.xaostech.io/api callback URL for GitHub OAuth</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2060" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>7f32ac8: fix: Add /github redirect to /github/login</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2100" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>d106804: fix: Preserve custom username/avatar on GitHub re-login</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2140" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>1192407: feat: email/password auth with verification</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2180" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>4fd34c2: feat: add role to session data, track isNewUser for API key generation</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2220" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>be255a8: fix: expose error message in OAuth catch block</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2260" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>3482a57: fix: include redirect_uri in OAuth token exchange</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2300" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>2c1f1a6: fix: use X-Forwarded-Host for OAuth callback URL when proxied</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2340" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>79873e5: chore: update dependencies to fix security vulnerabilities</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2380" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>55af07a: feat(auth): add Cloudflare Access JWT validation middleware</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2420" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>19d6e00: feat(auth): support X-API-Key header for CLI/programmatic access</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2460" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>98f1391: Seventh Heave</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2500" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>8fbb842: Seventh Heave</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2540" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>97f7ad7: Seventh Heave</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2580" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>dac1d0a: Sixth Serve</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2620" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>f08fe9f: Fifth Fail</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2660" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>000f0f3: Third Wave: R2 image integration, animated menu with particle effects, and worker navigation links</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2700" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>eb36fed: Second Push</title></circle>
+    <circle class="commit-leaf" cx="600" cy="2740" r="6" fill="url(#leafGradient)" stroke="#16a34a" stroke-width="1.5"><title>db5eafb: Initial commit</title></circle>
+  </g>
+  
+  <!-- Legend -->
+  <g id="legend" transform="translate(20, 20)">
+    <rect width="200" height="110" fill="white" stroke="#cbd5e1" stroke-width="1" rx="4"/>
+    <circle cx="20" cy="25" r="5" fill="url(#leafGradient)" stroke="#16a34a"/>
+    <text x="32" y="30" class="branch-label" font-size="12">Regular Commit</text>
+    <circle cx="20" cy="50" r="6" fill="url(#mergeGradient)" stroke="#7c3aed"/>
+    <text x="32" y="55" class="branch-label" font-size="12">Merge Commit</text>
+    <circle cx="20" cy="75" r="6" fill="url(#forkGradient)" stroke="#ea580c"/>
+    <text x="32" y="80" class="branch-label" font-size="12">Fork Point</text>
+    <circle cx="20" cy="100" r="6" fill="url(#tagGradient)" stroke="#0284c7"/>
+    <text x="32" y="105" class="branch-label" font-size="12">Tagged</text>
+  </g>
+  
+  <!-- Repository info -->
+  <g id="info" transform="translate(20, 2820)">
+    <text x="0" y="0" class="branch-label" font-size="12" fill="#666">
+      Repository: api.xaostech.io
+    </text>
+    <text x="0" y="20" class="branch-label" font-size="10" fill="#999">
+      Generated: 2026-12-21 02:56:54 UTC
+    </text>
+  </g>
+</svg>

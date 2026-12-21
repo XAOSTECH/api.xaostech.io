@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git Tree Visualisation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(160deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+
+        .container {
+            background: rgba(15, 15, 35, 0.85);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(100, 60, 200, 0.15);
+            padding: 30px;
+            max-width: 95vw;
+            width: 100%;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 100, 200, 0.15);
+        }
+
+        h1 {
+            color: #c0a0ff;
+            margin-bottom: 8px;
+            font-size: 28px;
+            text-shadow: 0 0 20px rgba(160, 100, 255, 0.4);
+        }
+
+        .info {
+            color: #8888aa;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .canvas-viewport {
+            position: relative;
+            width: 100%;
+            overflow: auto;
+            border: 1px solid rgba(100, 100, 200, 0.2);
+            border-radius: 8px;
+            background: #0a0a1a;
+            max-height: 85vh;
+        }
+
+        #treeCanvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        #tooltip {
+            position: fixed;
+            background: rgba(20, 10, 40, 0.96);
+            colour: white;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 12px rgba(120, 80, 200, 0.3);
+            max-width: 420px;
+            z-index: 1000;
+            border: 1px solid rgba(140, 100, 240, 0.3);
+        }
+
+        #tooltip.visible { opacity: 1; }
+
+        .tooltip-sha {
+            color: #60a5fa;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .tooltip-msg {
+            color: #e2e8f0;
+            margin-bottom: 6px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .tooltip-author {
+            color: #a78bfa;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+        .tooltip-date {
+            color: #64748b;
+            font-size: 10px;
+        }
+        .tooltip-refs {
+            color: #34d399;
+            font-size: 11px;
+            margin-top: 4px;
+            font-weight: bold;
+        }
+
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 8px 16px;
+            background: rgba(80, 50, 160, 0.6);
+            color: #c0b0e8;
+            border: 1px solid rgba(120, 80, 220, 0.4);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: rgba(100, 60, 200, 0.8);
+            colour: white;
+            box-shadow: 0 0 12px rgba(120, 80, 220, 0.4);
+        }
+
+        .stats {
+            margin-left: auto;
+            font-size: 12px;
+            color: #6b6b8a;
+        }
+
+        .wind-slider-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #c0b0e8;
+        }
+        .wind-slider-label input[type="range"] {
+            width: 100px;
+            accent-color: #7c3aed;
+        }
+        #windVal {
+            min-width: 3.5em;
+            text-align: right;
+            font-size: 11px;
+            color: #8888aa;
+        }
+
+        .legend {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #8888aa;
+        }
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌳 Git Tree Visualisation</h1>
+        <p class="info">Hover over leaves to see commit details · Click to highlight ancestry · Ctrl+click to open commit page · Scroll to explore</p>
+
+        <div class="canvas-viewport" id="viewport">
+            <canvas id="treeCanvas" width="1840" height="2860"></canvas>
+        </div>
+
+        <div class="controls">
+            <button onclick="toggleAnimation()">⏯ Animation</button>
+            <button onclick="toggleWind()">🌬 Wind</button>
+            <label class="wind-slider-label" title="Wind intensity">🍃 <input type="range" id="windSlider" min="0" max="500" value="100" oninput="updateWindIntensity(this.value)"><span id="windVal">100%</span></label>
+            <button onclick="resetView()">↺ Reset</button>
+            <span class="stats" id="stats"></span>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#4ade80"></span> Commit</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#c084fc"></span> Merge</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#fb923c"></span> Fork point</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#38bdf8"></span> Tagged</div>
+        </div>
+    </div>
+
+    <div id="tooltip">
+        <div class="tooltip-sha"></div>
+        <div class="tooltip-msg"></div>
+        <div class="tooltip-author"></div>
+        <div class="tooltip-date"></div>
+        <div class="tooltip-refs"></div>
+    </div>
+
+    <script>
+        // Embedded git data
+        const gitData =
+{
+  "metadata": {
+    "repository": "api.xaostech.io",
+    "current_branch": "main",
+    "repo_url": "https://github.com/XAOSTECH/api.xaostech.io",
+    "generated": "2026-12-21T02:56:54Z",
+    "max_commits": 500
+  },
+  "commits": [
+    {
+      "sha": "a03387a877dd153450b83a322630504a8c0c1446",
+      "short": "a03387a",
+      "parents": "8c3b4471378a1a501eb9bbbb1cb3b5b0d1e5633b",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:55:01Z",
+      "timestamp": 1797821701,
+      "subject": "chore: convert American spellings to British English",
+      "refs": "HEAD -> main, origin/main",
+      "position": {
+        "x": 600,
+        "y": 60,
+        "lane": 0,
+        "radius": 6,
+        "depth": 0,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "5c616613f6cddbb8b91d0f4cf55f8b668ae3949d",
+      "short": "5c61661",
+      "parents": "a950bfa72a611a10785502eb27bfbad97ce4c77e",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:55:01Z",
+      "timestamp": 1797821701,
+      "subject": "chore: convert American spellings to British English",
+      "refs": "origin/anglicise/20261221-025501",
+      "position": {
+        "x": 720,
+        "y": 100,
+        "lane": 1,
+        "radius": 6,
+        "depth": 1,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "a18e4b6dde54885205b3ef3cd299a51e44681f59",
+      "short": "a18e4b6",
+      "parents": "a950bfa72a611a10785502eb27bfbad97ce4c77e",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:53:52Z",
+      "timestamp": 1797821632,
+      "subject": "chore: humanise hard-wrapped comments and prose",
+      "refs": "origin/humanise/20261221-025352",
+      "position": {
+        "x": 480,
+        "y": 180,
+        "lane": -1,
+        "radius": 6,
+        "depth": 2,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "8c3b4471378a1a501eb9bbbb1cb3b5b0d1e5633b",
+      "short": "8c3b447",
+      "parents": "a950bfa72a611a10785502eb27bfbad97ce4c77e",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:53:52Z",
+      "timestamp": 1797821632,
+      "subject": "chore: humanise hard-wrapped comments and prose",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 260,
+        "lane": 0,
+        "radius": 6,
+        "depth": 3,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "0a15e3a6c0b903492871cab79dc5fba4dc38f53d",
+      "short": "0a15e3a",
+      "parents": "53a5ff7df9dd4c04f5eb5e502062f6dd89beb251",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:48:34Z",
+      "timestamp": 1797821314,
+      "subject": "chore(workflows): update source-resolved action dependencies",
+      "refs": "origin/chore/update-actions-20261221-024834",
+      "position": {
+        "x": 840,
+        "y": 300,
+        "lane": 2,
+        "radius": 6,
+        "depth": 4,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "a950bfa72a611a10785502eb27bfbad97ce4c77e",
+      "short": "a950bfa",
+      "parents": "53a5ff7df9dd4c04f5eb5e502062f6dd89beb251",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-21T02:48:34Z",
+      "timestamp": 1797821314,
+      "subject": "chore(workflows): update source-resolved action dependencies",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 380,
+        "lane": 0,
+        "radius": 9,
+        "depth": 5,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "53a5ff7df9dd4c04f5eb5e502062f6dd89beb251",
+      "short": "53a5ff7",
+      "parents": "64c4d5d9c8c78e454f82933f5f12f30e594a6e8e",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-16T14:35:50Z",
+      "timestamp": 1797431750,
+      "subject": "feat(api): expose admin migration tasks",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 420,
+        "lane": 0,
+        "radius": 9,
+        "depth": 6,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "64c4d5d9c8c78e454f82933f5f12f30e594a6e8e",
+      "short": "64c4d5d",
+      "parents": "92faf6c1b308750f57a530337181a6dd491e8870",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-16T12:43:08Z",
+      "timestamp": 1797424988,
+      "subject": "feat(account): add author privacy API routes",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 460,
+        "lane": 0,
+        "radius": 6,
+        "depth": 7,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "92faf6c1b308750f57a530337181a6dd491e8870",
+      "short": "92faf6c",
+      "parents": "381a3e0d4b82323da8355ec2f77da3735586e0bf",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-16T12:17:22Z",
+      "timestamp": 1797423442,
+      "subject": "feat(blog): add author and edit API routes",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 500,
+        "lane": 0,
+        "radius": 6,
+        "depth": 8,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "f4448f8858813de2e7696fb0d98fd585be3c71ae",
+      "short": "f4448f8",
+      "parents": "e20655fbbce968de3e3ac342c6e0c1908b440981",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-15T22:21:02Z",
+      "timestamp": 1797373262,
+      "subject": "chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose",
+      "refs": "origin/humanise/20261215-222102",
+      "position": {
+        "x": 360,
+        "y": 540,
+        "lane": -2,
+        "radius": 6,
+        "depth": 9,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "e20655fbbce968de3e3ac342c6e0c1908b440981",
+      "short": "e20655f",
+      "parents": "c16804ad19bc5980dcc0599a336916e652eac9f3",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-14T13:33:42+01:00",
+      "timestamp": 1797251622,
+      "subject": "chore(dc-init): load workflows,actions,docs",
+      "refs": "",
+      "position": {
+        "x": 960,
+        "y": 620,
+        "lane": 3,
+        "radius": 6,
+        "depth": 10,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "381a3e0d4b82323da8355ec2f77da3735586e0bf",
+      "short": "381a3e0",
+      "parents": "c16804ad19bc5980dcc0599a336916e652eac9f3",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-14T13:33:42+01:00",
+      "timestamp": 1797251622,
+      "subject": "chore(dc-init): load workflows,actions,docs",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 700,
+        "lane": 0,
+        "radius": 6,
+        "depth": 11,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "03c20f9a112e30a100d50dcf3d8898326dfd90ed",
+      "short": "03c20f9",
+      "parents": "a33eec5643bd568f7ab39f7c0fe267bee2623491",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-14T11:11:05Z",
+      "timestamp": 1797246665,
+      "subject": "chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose",
+      "refs": "origin/humanise/20261214-111105",
+      "position": {
+        "x": 240,
+        "y": 740,
+        "lane": -3,
+        "radius": 6,
+        "depth": 12,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "c16804ad19bc5980dcc0599a336916e652eac9f3",
+      "short": "c16804a",
+      "parents": "a33eec5643bd568f7ab39f7c0fe267bee2623491",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-14T11:11:05Z",
+      "timestamp": 1797246665,
+      "subject": "chore: humanise hard-wrapped comments and prose chore: humanise hard-wrapped comments and prose",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 820,
+        "lane": 0,
+        "radius": 9,
+        "depth": 13,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "9888551c2508c5f0c31dd60eec72a0e592145933",
+      "short": "9888551",
+      "parents": "45f50468e0c3a4209cd1c5b840ba9ef895ba465d",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-09T00:22:00Z",
+      "timestamp": 1796775720,
+      "subject": "chore(workflows): update source-resolved action dependencies",
+      "refs": "origin/chore/update-actions-20261209-002200",
+      "position": {
+        "x": 1080,
+        "y": 860,
+        "lane": 4,
+        "radius": 6,
+        "depth": 14,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "3da52711209a948aea60390b03c9007521b8decb",
+      "short": "3da5271",
+      "parents": "45342ff986f14a808d36c1b5432361be99a84b2d",
+      "author": "xaos-bot",
+      "email": "262248812+xaos-bot@users.noreply.github.com",
+      "date": "2026-12-08T23:35:37Z",
+      "timestamp": 1796772937,
+      "subject": "chore(workflows): update source-resolved action dependencies",
+      "refs": "origin/chore/update-actions-20261208-233537",
+      "position": {
+        "x": 120,
+        "y": 940,
+        "lane": -4,
+        "radius": 6,
+        "depth": 15,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "45342ff986f14a808d36c1b5432361be99a84b2d",
+      "short": "45342ff",
+      "parents": "59b89ef08198932fbb8a3b6a124e358b2deb634b",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-08T19:17:35+01:00",
+      "timestamp": 1796753855,
+      "subject": "chore(dc-init): load workflows,actions,docs",
+      "refs": "",
+      "position": {
+        "x": 1200,
+        "y": 1020,
+        "lane": 5,
+        "radius": 6,
+        "depth": 16,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "45f50468e0c3a4209cd1c5b840ba9ef895ba465d",
+      "short": "45f5046",
+      "parents": "59b89ef08198932fbb8a3b6a124e358b2deb634b",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-08T19:17:35+01:00",
+      "timestamp": 1796753855,
+      "subject": "chore(dc-init): load workflows,actions,docs",
+      "refs": "",
+      "position": {
+        "x": 0,
+        "y": 1100,
+        "lane": -5,
+        "radius": 6,
+        "depth": 17,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "a33eec5643bd568f7ab39f7c0fe267bee2623491",
+      "short": "a33eec5",
+      "parents": "59b89ef08198932fbb8a3b6a124e358b2deb634b",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-08T19:17:35+01:00",
+      "timestamp": 1796753855,
+      "subject": "chore(dc-init): load workflows,actions,docs",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1180,
+        "lane": 0,
+        "radius": 9,
+        "depth": 18,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "20631fa6da83ca0d48d1b9cd0b002e9f0a546013",
+      "short": "20631fa",
+      "parents": "10bc4f0e39690f31d7b1c0de844034935ad407cb",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-07T13:05:25Z",
+      "timestamp": 1796648725,
+      "subject": "fix(security): remove code scanning warnings",
+      "refs": "origin/copilot/fix-security-alerts",
+      "position": {
+        "x": 1320,
+        "y": 1220,
+        "lane": 6,
+        "radius": 6,
+        "depth": 19,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "59b89ef08198932fbb8a3b6a124e358b2deb634b",
+      "short": "59b89ef",
+      "parents": "d711eb38d90e12b41b45d81b696b513e1568df17",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-07T13:05:25Z",
+      "timestamp": 1796648725,
+      "subject": "fix(security): remove code scanning warnings",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1300,
+        "lane": 0,
+        "radius": 9,
+        "depth": 20,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "10bc4f0e39690f31d7b1c0de844034935ad407cb",
+      "short": "10bc4f0",
+      "parents": "d711eb38d90e12b41b45d81b696b513e1568df17",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-07T13:02:21Z",
+      "timestamp": 1796648541,
+      "subject": "Initial plan",
+      "refs": "",
+      "position": {
+        "x": -120,
+        "y": 1340,
+        "lane": -6,
+        "radius": 6,
+        "depth": 21,
+        "is_trunk": false,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "d711eb38d90e12b41b45d81b696b513e1568df17",
+      "short": "d711eb3",
+      "parents": "89a9d98f57df031a88965df82f7dea6a21f16d84",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-07T13:35:46+01:00",
+      "timestamp": 1796646946,
+      "subject": "chore(dc-init): load workflows,actions",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1420,
+        "lane": 0,
+        "radius": 9,
+        "depth": 22,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": true
+      }
+    },
+    {
+      "sha": "89a9d98f57df031a88965df82f7dea6a21f16d84",
+      "short": "89a9d98",
+      "parents": "f2bfe73f278c33ea1e8e4ee43077fa93abf5286d",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-12-07T12:34:38Z",
+      "timestamp": 1796646878,
+      "subject": "feat(api): add edge shield middleware",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1460,
+        "lane": 0,
+        "radius": 6,
+        "depth": 23,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "f2bfe73f278c33ea1e8e4ee43077fa93abf5286d",
+      "short": "f2bfe73",
+      "parents": "270c287b25032da29252a686d267f3e58be757bb",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-04-24T00:23:45Z",
+      "timestamp": 1776990225,
+      "subject": "fix(session): rename binding SESSION -> SESSIONS_KV (match account/blog/music readers)",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1500,
+        "lane": 0,
+        "radius": 6,
+        "depth": 24,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "270c287b25032da29252a686d267f3e58be757bb",
+      "short": "270c287",
+      "parents": "f888a3423617bd5574fde16a567a23589b33250e",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-04-24T00:12:43Z",
+      "timestamp": 1776989563,
+      "subject": "feat(messages): scaffold DM router (inbox/thread/send/read) backed by MESSAGES_KV",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1540,
+        "lane": 0,
+        "radius": 6,
+        "depth": 25,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "f888a3423617bd5574fde16a567a23589b33250e",
+      "short": "f888a34",
+      "parents": "b961e25639c589716ce4f2b5c017a042b8fe3f07",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-04-23T21:57:05Z",
+      "timestamp": 1776981425,
+      "subject": "feat(api): /music/* router proxies trove CRUD + comments to data.xaostech.io (501 if data hasn't shipped routes yet — music site degrades gracefully)",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1580,
+        "lane": 0,
+        "radius": 6,
+        "depth": 26,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "b961e25639c589716ce4f2b5c017a042b8fe3f07",
+      "short": "b961e25",
+      "parents": "8946f455e33bf8422a3505b42acec79592e554ed",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-04-22T05:48:30Z",
+      "timestamp": 1776836910,
+      "subject": "feat(account-features): session-aware /account/* routes proxying to data",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1620,
+        "lane": 0,
+        "radius": 6,
+        "depth": 27,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "8946f455e33bf8422a3505b42acec79592e554ed",
+      "short": "8946f45",
+      "parents": "18928d0caa0ec89c7b47b8940df3ed4153d5fade",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-03-31T20:32:52Z",
+      "timestamp": 1774989172,
+      "subject": "fix: rename 001_ migration to 0001_, fix duplicate password_hash column, add missing return",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1660,
+        "lane": 0,
+        "radius": 6,
+        "depth": 28,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "18928d0caa0ec89c7b47b8940df3ed4153d5fade",
+      "short": "18928d0",
+      "parents": "f3f97ee5d2812eed9cb161be232842727c5535c0",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-03-31T19:57:52Z",
+      "timestamp": 1774987072,
+      "subject": "chore: consolidate workflows into monorepo",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1700,
+        "lane": 0,
+        "radius": 6,
+        "depth": 29,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "f3f97ee5d2812eed9cb161be232842727c5535c0",
+      "short": "f3f97ee",
+      "parents": "e9de4066cceec9fad36ab56e3230017948b81705",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-28T21:52:24Z",
+      "timestamp": 1769637144,
+      "subject": "fix: remove duplicate blog routes that required auth",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1740,
+        "lane": 0,
+        "radius": 6,
+        "depth": 30,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "e9de4066cceec9fad36ab56e3230017948b81705",
+      "short": "e9de406",
+      "parents": "6e36ac45f804e5c2f17802857f4dff7ff231c844",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-28T21:11:16Z",
+      "timestamp": 1769634676,
+      "subject": "feat: add PUT/DELETE routes for blog posts",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1780,
+        "lane": 0,
+        "radius": 6,
+        "depth": 31,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "6e36ac45f804e5c2f17802857f4dff7ff231c844",
+      "short": "6e36ac4",
+      "parents": "1f3457d946a6361a3906cab95757fcf2e98c56cf",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-27T00:32:15Z",
+      "timestamp": 1769473935,
+      "subject": "feat: Add room-specific chat routes for chat.js (/rooms/:id, /rooms/:id/post)",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1820,
+        "lane": 0,
+        "radius": 6,
+        "depth": 32,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "1f3457d946a6361a3906cab95757fcf2e98c56cf",
+      "short": "1f3457d",
+      "parents": "9f7b5d6766d64e0f22fb457f997f826dda1d554a",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T21:09:36Z",
+      "timestamp": 1769461776,
+      "subject": "fix: Don't follow redirects in API proxy - pass through for OAuth",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1860,
+        "lane": 0,
+        "radius": 6,
+        "depth": 33,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "9f7b5d6766d64e0f22fb457f997f826dda1d554a",
+      "short": "9f7b5d6",
+      "parents": "00420170966073c9caf13db031594ab891cd61f9",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T21:04:23Z",
+      "timestamp": 1769461463,
+      "subject": "feat: Add login hint parameter to GitHub OAuth",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1900,
+        "lane": 0,
+        "radius": 6,
+        "depth": 34,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "00420170966073c9caf13db031594ab891cd61f9",
+      "short": "0042017",
+      "parents": "845a7eef6009af9603a363b6881ed5d0e455756c",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T20:54:06Z",
+      "timestamp": 1769460846,
+      "subject": "fix: Chat routes proxy through DATA service instead of direct DB",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1940,
+        "lane": 0,
+        "radius": 6,
+        "depth": 35,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "845a7eef6009af9603a363b6881ed5d0e455756c",
+      "short": "845a7ee",
+      "parents": "dd909c6454f5244051ef3a7b6a1699a023dcf10a",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T20:47:21Z",
+      "timestamp": 1769460441,
+      "subject": "refactor: Remove direct DB access, proxy through DATA service",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 1980,
+        "lane": 0,
+        "radius": 6,
+        "depth": 36,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "dd909c6454f5244051ef3a7b6a1699a023dcf10a",
+      "short": "dd909c6",
+      "parents": "7f32ac860ca089334e07f1e7acea6689c055d1d2",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T20:39:51Z",
+      "timestamp": 1769459991,
+      "subject": "fix: Use canonical account.xaostech.io/api callback URL for GitHub OAuth",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2020,
+        "lane": 0,
+        "radius": 6,
+        "depth": 37,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "7f32ac860ca089334e07f1e7acea6689c055d1d2",
+      "short": "7f32ac8",
+      "parents": "d1068042bf83596f278e7c23b65be93c5588f9e7",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-26T20:36:23Z",
+      "timestamp": 1769459783,
+      "subject": "fix: Add /github redirect to /github/login",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2060,
+        "lane": 0,
+        "radius": 6,
+        "depth": 38,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "d1068042bf83596f278e7c23b65be93c5588f9e7",
+      "short": "d106804",
+      "parents": "1192407daec554f25718f7093660630159c49bae",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T22:24:18Z",
+      "timestamp": 1769379858,
+      "subject": "fix: Preserve custom username/avatar on GitHub re-login",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2100,
+        "lane": 0,
+        "radius": 6,
+        "depth": 39,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "1192407daec554f25718f7093660630159c49bae",
+      "short": "1192407",
+      "parents": "4fd34c2909952d32291acba29da878820756cb15",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T20:18:17Z",
+      "timestamp": 1769372297,
+      "subject": "feat: email/password auth with verification",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2140,
+        "lane": 0,
+        "radius": 6,
+        "depth": 40,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "4fd34c2909952d32291acba29da878820756cb15",
+      "short": "4fd34c2",
+      "parents": "be255a8362daa5a5d68e2fadb6a65d13771f8631",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T18:41:35Z",
+      "timestamp": 1769366495,
+      "subject": "feat: add role to session data, track isNewUser for API key generation",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2180,
+        "lane": 0,
+        "radius": 6,
+        "depth": 41,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "be255a8362daa5a5d68e2fadb6a65d13771f8631",
+      "short": "be255a8",
+      "parents": "3482a57ea7a524c959d6fb0d0c737d4f9645baf3",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T18:23:11Z",
+      "timestamp": 1769365391,
+      "subject": "fix: expose error message in OAuth catch block",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2220,
+        "lane": 0,
+        "radius": 6,
+        "depth": 42,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "3482a57ea7a524c959d6fb0d0c737d4f9645baf3",
+      "short": "3482a57",
+      "parents": "2c1f1a666adfefb86a54f153205b3453a4b9434f",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T18:19:20Z",
+      "timestamp": 1769365160,
+      "subject": "fix: include redirect_uri in OAuth token exchange",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2260,
+        "lane": 0,
+        "radius": 6,
+        "depth": 43,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "2c1f1a666adfefb86a54f153205b3453a4b9434f",
+      "short": "2c1f1a6",
+      "parents": "79873e5f48a82eb3a2c2ae00433d824f0322f8e3",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T18:05:43Z",
+      "timestamp": 1769364343,
+      "subject": "fix: use X-Forwarded-Host for OAuth callback URL when proxied",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2300,
+        "lane": 0,
+        "radius": 6,
+        "depth": 44,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "79873e5f48a82eb3a2c2ae00433d824f0322f8e3",
+      "short": "79873e5",
+      "parents": "55af07ad88a080135a24f0ffdccd90db833394e5",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T16:52:44Z",
+      "timestamp": 1769359964,
+      "subject": "chore: update dependencies to fix security vulnerabilities",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2340,
+        "lane": 0,
+        "radius": 6,
+        "depth": 45,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "55af07ad88a080135a24f0ffdccd90db833394e5",
+      "short": "55af07a",
+      "parents": "19d6e00600cd41f56ebe29050bbb8f440dff1c23",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-25T16:28:19Z",
+      "timestamp": 1769358499,
+      "subject": "feat(auth): add Cloudflare Access JWT validation middleware",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2380,
+        "lane": 0,
+        "radius": 6,
+        "depth": 46,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "19d6e00600cd41f56ebe29050bbb8f440dff1c23",
+      "short": "19d6e00",
+      "parents": "98f1391426f6010dce2558dc1307a6e854248423",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-23T23:54:27Z",
+      "timestamp": 1769212467,
+      "subject": "feat(auth): support X-API-Key header for CLI/programmatic access",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2420,
+        "lane": 0,
+        "radius": 6,
+        "depth": 47,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "98f1391426f6010dce2558dc1307a6e854248423",
+      "short": "98f1391",
+      "parents": "8fbb842ea34e3386ba5191ba558c0e9ca50a66aa",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-11T20:45:27+01:00",
+      "timestamp": 1768160727,
+      "subject": "Seventh Heave",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2460,
+        "lane": 0,
+        "radius": 6,
+        "depth": 48,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "8fbb842ea34e3386ba5191ba558c0e9ca50a66aa",
+      "short": "8fbb842",
+      "parents": "97f7ad7b96c5a5d72201cc00c69705be04f2a574",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-11T19:50:35+01:00",
+      "timestamp": 1768157435,
+      "subject": "Seventh Heave",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2500,
+        "lane": 0,
+        "radius": 6,
+        "depth": 49,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "97f7ad7b96c5a5d72201cc00c69705be04f2a574",
+      "short": "97f7ad7",
+      "parents": "dac1d0aa879a134ee7cc8fb1069b781b98c1e213",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-11T19:19:12+01:00",
+      "timestamp": 1768155552,
+      "subject": "Seventh Heave",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2540,
+        "lane": 0,
+        "radius": 6,
+        "depth": 50,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "dac1d0aa879a134ee7cc8fb1069b781b98c1e213",
+      "short": "dac1d0a",
+      "parents": "f08fe9f2686ba17dd96529b3b08f211213deb702",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-09T16:09:19+01:00",
+      "timestamp": 1767971359,
+      "subject": "Sixth Serve",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2580,
+        "lane": 0,
+        "radius": 6,
+        "depth": 51,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "f08fe9f2686ba17dd96529b3b08f211213deb702",
+      "short": "f08fe9f",
+      "parents": "000f0f3218363817129c92dfa4459e6810ae6452",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-07T18:16:05+01:00",
+      "timestamp": 1767806165,
+      "subject": "Fifth Fail",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2620,
+        "lane": 0,
+        "radius": 6,
+        "depth": 52,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "000f0f3218363817129c92dfa4459e6810ae6452",
+      "short": "000f0f3",
+      "parents": "eb36fedee9569668100b4780fa3d6b56f246ca45",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-02T19:17:20+01:00",
+      "timestamp": 1767377840,
+      "subject": "Third Wave: R2 image integration, animated menu with particle effects, and worker navigation links",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2660,
+        "lane": 0,
+        "radius": 6,
+        "depth": 53,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "eb36fedee9569668100b4780fa3d6b56f246ca45",
+      "short": "eb36fed",
+      "parents": "db5eafbe88b482f537947b3d07600fa169ecce14",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2026-01-01T16:19:13+01:00",
+      "timestamp": 1767280753,
+      "subject": "Second Push",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2700,
+        "lane": 0,
+        "radius": 6,
+        "depth": 54,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    },
+    {
+      "sha": "db5eafbe88b482f537947b3d07600fa169ecce14",
+      "short": "db5eafb",
+      "parents": "",
+      "author": "xaoscience",
+      "email": "69734795+xaoscience@users.noreply.github.com",
+      "date": "2025-12-31T22:15:03Z",
+      "timestamp": 1767219303,
+      "subject": "Initial commit",
+      "refs": "",
+      "position": {
+        "x": 600,
+        "y": 2740,
+        "lane": 0,
+        "radius": 6,
+        "depth": 55,
+        "is_trunk": true,
+        "is_merge": false,
+        "is_fork": false
+      }
+    }
+  ],
+  "branches": [
+    {
+      "name": "a03387a877dd153450b83a322630504a8c0c1446 chore: convert American spellings to British English",
+      "sha": "*",
+      "current": false,
+      "merged": false
+    }
+  ],
+  "tags": []
+}
+;
+
+        const canvas = document.getElementById('treeCanvas');
+        const ctx = canvas.getContext('2d');
+        const tooltip = document.getElementById('tooltip');
+        const viewport = document.getElementById('viewport');
+        const statsEl = document.getElementById('stats');
+
+        let animationEnabled = true;
+        let windEnabled = true;
+        let frame = 0;
+        let hoveredCommit = null;
+        let selectedCommit = null;
+
+        // Build lookup maps
+        const commitBySha = {};
+        gitData.commits.forEach(c => { commitBySha[c.sha] = c; });
+
+        // Build tag lookup
+        const tagsBySha = {};
+        (gitData.tags || []).forEach(t => {
+            if (!tagsBySha[t.sha]) tagsBySha[t.sha] = [];
+            tagsBySha[t.sha].push(t.name);
+        });
+
+        // Build branch lookup
+        const branchBySha = {};
+        (gitData.branches || []).forEach(b => {
+            if (!branchBySha[b.sha]) branchBySha[b.sha] = [];
+            branchBySha[b.sha].push(b.name);
+        });
+
+        // Stats
+        const mergeCount = gitData.commits.filter(c => c.position && c.position.is_merge).length;
+        const forkCount = gitData.commits.filter(c => c.position && c.position.is_fork).length;
+        statsEl.textContent = `${gitData.commits.length} commits · ${mergeCount} merges · ${forkCount} forks · ${(gitData.tags || []).length} tags`;
+
+        // Branch colours (consistent per lane)
+        const LANE_COLOURS = [
+            '#4ade80', '#60a5fa', '#f472b6', '#fb923c', '#a78bfa',
+            '#34d399', '#fbbf24', '#f87171', '#38bdf8', '#c084fc',
+            '#2dd4bf', '#e879f9', '#facc15', '#818cf8', '#fb7185'
+        ];
+        function laneColour(lane) {
+            if (lane === 0) return '#4ade80'; // trunk green
+            const idx = ((Math.abs(lane) - 1) % (LANE_COLOURS.length - 1)) + 1;
+            return LANE_COLOURS[idx];
+        }
+
+        // Get ancestry chain for highlighting
+        function getAncestry(commit) {
+            const shas = new Set();
+            const queue = [commit.sha];
+            let limit = 500;
+            while (queue.length > 0 && limit-- > 0) {
+                const sha = queue.shift();
+                if (shas.has(sha)) continue;
+                shas.add(sha);
+                const c = commitBySha[sha];
+                if (c && c.parents) {
+                    c.parents.split(' ').filter(Boolean).forEach(p => queue.push(p));
+                }
+            }
+            return shas;
+        }
+
+        let ancestryHighlight = null;
+
+        // Wind intensity multiplier (0-5, default 1.0)
+        let windIntensity = 1.0;
+
+        function updateWindIntensity(val) {
+            windIntensity = val / 100;
+            document.getElementById('windVal').textContent = val + '%';
+            if (!animationEnabled) drawTree();
+        }
+
+        // Wind simulation — intensified base amplitudes
+        function windOffset(x, y, t) {
+            if (!windEnabled) return 0;
+            const s = windIntensity;
+            const w1 = Math.sin(t * 0.02 + x * 0.008 + y * 0.003) * 6 * s;
+            const w2 = Math.sin(t * 0.035 + x * 0.012 - y * 0.005) * 3 * s;
+            const w3 = Math.cos(t * 0.015 + y * 0.007) * 4 * s;
+            return w1 + w2 + w3;
+        }
+
+        function drawTree() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dark background with subtle gradient
+            const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bg.addColorStop(0, '#0a0a1a');
+            bg.addColorStop(0.5, '#0d0d20');
+            bg.addColorStop(1, '#080818');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Subtle grid
+            ctx.strokeStyle = 'rgba(60, 60, 100, 0.08)';
+            ctx.lineWidth = 0.5;
+            for (let y = 0; y < canvas.height; y += 80) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // ---- Draw branch connection lines ----
+            gitData.commits.forEach(commit => {
+                if (!commit.position || !commit.parents) return;
+                const parents = commit.parents.split(' ').filter(Boolean);
+                parents.forEach(parentSha => {
+                    const parent = commitBySha[parentSha];
+                    if (!parent || !parent.position) return;
+
+                    const cx = commit.position.x + windOffset(commit.position.x, commit.position.y, frame);
+                    const cy = commit.position.y;
+                    const px = parent.position.x + windOffset(parent.position.x, parent.position.y, frame);
+                    const py = parent.position.y;
+
+                    const colour = laneColour(commit.position.lane);
+                    const isHighlighted = ancestryHighlight && ancestryHighlight.has(commit.sha) && ancestryHighlight.has(parentSha);
+
+                    ctx.strokeStyle = isHighlighted ? colour : (colour + '40');
+                    ctx.lineWidth = isHighlighted ? 2.5 : 1.5;
+
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+
+                    if (commit.position.lane !== parent.position.lane) {
+                        // Curved branch/merge line
+                        const cpx1 = cx;
+                        const cpy1 = cy + (py - cy) * 0.4;
+                        const cpx2 = px;
+                        const cpy2 = cy + (py - cy) * 0.6;
+                        ctx.bezierCurveTo(cpx1, cpy1, cpx2, cpy2, px, py);
+                    } else {
+                        // Straight trunk line
+                        ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                });
+            });
+
+            // ---- Draw commit nodes (leaves) ----
+            gitData.commits.forEach(commit => {
+                if (!commit.position) return;
+                const pos = commit.position;
+                const isHovered = hoveredCommit === commit;
+                const isSelected = selectedCommit === commit;
+                const isInAncestry = ancestryHighlight && ancestryHighlight.has(commit.sha);
+                const hasTags = tagsBySha[commit.sha];
+                const hasBranch = branchBySha[commit.sha];
+
+                // Wind wobble on leaves
+                const wobble = windOffset(pos.x, pos.y, frame);
+                const x = pos.x + wobble;
+                const y = pos.y;
+
+                let baseRadius = pos.radius || 6;
+                if (hasTags) baseRadius = Math.max(baseRadius, 9);
+                const radius = isHovered ? baseRadius * 1.8 : (isSelected ? baseRadius * 1.5 : baseRadius);
+
+                // Choose colour
+                let fillColour;
+                if (hasTags) fillColour = '#38bdf8';
+                else if (pos.is_merge) fillColour = '#c084fc';
+                else if (pos.is_fork) fillColour = '#fb923c';
+                else fillColour = laneColour(pos.lane);
+
+                const dimmed = ancestryHighlight && !isInAncestry;
+                const alpha = dimmed ? 0.15 : 1;
+
+                // Glow for hovered/selected
+                if ((isHovered || isSelected) && !dimmed) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.25;
+                    ctx.shadowColor = fillColour;
+                    ctx.shadowBlur = 20;
+                    ctx.fillStyle = fillColour;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius * 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Leaf shape: draw a tiny leaf silhouette for non-merge commits
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                if (!pos.is_merge && !hasTags && animationEnabled) {
+                    // Organic leaf shape
+                    const leafAngle = Math.sin(frame * 0.025 + pos.x * 0.01) * 0.3 + wobble * 0.05;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(leafAngle);
+
+                    // Leaf body
+                    ctx.beginPath();
+                    ctx.moveTo(0, -radius * 1.2);
+                    ctx.bezierCurveTo(radius * 0.8, -radius * 0.4, radius * 0.8, radius * 0.6, 0, radius * 1.2);
+                    ctx.bezierCurveTo(-radius * 0.8, radius * 0.6, -radius * 0.8, -radius * 0.4, 0, -radius * 1.2);
+                    ctx.fillStyle = fillColour;
+                    ctx.fill();
+
+                    // Leaf vein
+                    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -radius * 0.8);
+                    ctx.lineTo(0, radius * 0.8);
+                    ctx.stroke();
+
+                    ctx.restore();
+                } else {
+                    // Circle for merges, tags, or when animation is off
+                    const grad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, 0, x, y, radius);
+                    grad.addColorStop(0, fillColour);
+                    grad.addColorStop(1, fillColour + 'aa');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Outline
+                    ctx.strokeStyle = isHovered ? '#fbbf24' : 'rgba(255,255,255,0.15)';
+                    ctx.lineWidth = isHovered ? 2 : 1;
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+
+                // Tag/branch labels
+                if (!dimmed && (hasTags || hasBranch)) {
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    const labels = [];
+                    if (hasTags) hasTags.forEach(t => labels.push({ text: '🏷 ' + t, colour: '#38bdf8' }));
+                    if (hasBranch) hasBranch.forEach(b => labels.push({ text: '⎇ ' + b, colour: '#34d399' }));
+
+                    labels.forEach((lbl, li) => {
+                        const lx = x + radius + 8;
+                        const ly = y + 4 + li * 16;
+                        ctx.font = 'bold 10px system-ui, sans-serif';
+                        const metrics = ctx.measureText(lbl.text);
+                        // Label background
+                        ctx.fillStyle = 'rgba(10, 10, 30, 0.85)';
+                        ctx.beginPath();
+                        ctx.roundRect(lx - 4, ly - 11, metrics.width + 8, 15, 3);
+                        ctx.fill();
+                        ctx.fillStyle = lbl.colour;
+                        ctx.fillText(lbl.text, lx, ly);
+                    });
+                    ctx.restore();
+                }
+            });
+
+            if (animationEnabled) {
+                frame++;
+                requestAnimationFrame(drawTree);
+            }
+        }
+
+        // Handle mouse movement for tooltip — positioned close to cursor
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            // Account for scroll within viewport
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            const mouseY = (e.clientY - rect.top) * scaleY;
+
+            let found = null;
+            let bestDist = Infinity;
+            gitData.commits.forEach(commit => {
+                if (!commit.position) return;
+                const wx = windOffset(commit.position.x, commit.position.y, frame);
+                const dx = mouseX - (commit.position.x + wx);
+                const dy = mouseY - commit.position.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const hitRadius = Math.max((commit.position.radius || 6) * 2, 12);
+                if (distance < hitRadius && distance < bestDist) {
+                    bestDist = distance;
+                    found = commit;
+                }
+            });
+
+            if (found !== hoveredCommit) {
+                hoveredCommit = found;
+                if (!animationEnabled) drawTree();
+            }
+
+            if (hoveredCommit) {
+                tooltip.querySelector('.tooltip-sha').textContent = hoveredCommit.short;
+                tooltip.querySelector('.tooltip-msg').textContent = hoveredCommit.subject;
+                tooltip.querySelector('.tooltip-author').textContent = `by ${hoveredCommit.author}`;
+                tooltip.querySelector('.tooltip-date').textContent = new Date(hoveredCommit.date).toLocaleString();
+
+                const refs = [];
+                if (tagsBySha[hoveredCommit.sha]) refs.push(...tagsBySha[hoveredCommit.sha].map(t => '🏷 ' + t));
+                if (branchBySha[hoveredCommit.sha]) refs.push(...branchBySha[hoveredCommit.sha].map(b => '⎇ ' + b));
+                tooltip.querySelector('.tooltip-refs').textContent = refs.join('  ');
+
+                // Position tooltip near cursor but keep within viewport
+                let tx = e.clientX + 16;
+                let ty = e.clientY + 16;
+                const tw = tooltip.offsetWidth || 300;
+                const th = tooltip.offsetHeight || 100;
+                if (tx + tw > window.innerWidth - 10) tx = e.clientX - tw - 16;
+                if (ty + th > window.innerHeight - 10) ty = e.clientY - th - 16;
+                if (tx < 10) tx = 10;
+                if (ty < 10) ty = 10;
+                tooltip.style.left = tx + 'px';
+                tooltip.style.top = ty + 'px';
+                tooltip.classList.add('visible');
+            } else {
+                tooltip.classList.remove('visible');
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            hoveredCommit = null;
+            tooltip.classList.remove('visible');
+            if (!animationEnabled) drawTree();
+        });
+
+        // Click to highlight ancestry; Ctrl+click or middle-click opens commit page
+        const repoUrl = (gitData.metadata && gitData.metadata.repo_url) || '';
+        canvas.addEventListener('click', (e) => {
+            if (hoveredCommit) {
+                if (e.ctrlKey || e.metaKey) {
+                    // Open commit page in new tab
+                    if (repoUrl) {
+                        window.open(repoUrl + '/commit/' + hoveredCommit.sha, '_blank', 'noopener');
+                    }
+                    return;
+                }
+                if (selectedCommit === hoveredCommit) {
+                    selectedCommit = null;
+                    ancestryHighlight = null;
+                } else {
+                    selectedCommit = hoveredCommit;
+                    ancestryHighlight = getAncestry(hoveredCommit);
+                }
+            } else {
+                selectedCommit = null;
+                ancestryHighlight = null;
+            }
+            if (!animationEnabled) drawTree();
+        });
+
+        canvas.addEventListener('auxclick', (e) => {
+            if (e.button === 1 && hoveredCommit && repoUrl) {
+                e.preventDefault();
+                window.open(repoUrl + '/commit/' + hoveredCommit.sha, '_blank', 'noopener');
+            }
+        });
+
+        function resetView() {
+            frame = 0;
+            hoveredCommit = null;
+            selectedCommit = null;
+            ancestryHighlight = null;
+            viewport.scrollTop = 0;
+            drawTree();
+        }
+
+        function toggleAnimation() {
+            animationEnabled = !animationEnabled;
+            if (animationEnabled) drawTree();
+        }
+
+        function toggleWind() {
+            windEnabled = !windEnabled;
+            if (!animationEnabled) drawTree();
+        }
+
+        // Initial draw
+        drawTree();
+    </script>
+</body>
+</html>
